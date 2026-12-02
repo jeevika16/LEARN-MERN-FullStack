@@ -2,27 +2,38 @@ require('dotenv').config()
 
 const express = require('express')
 const morgan = require('morgan')
+const dns = require("node:dns/promises");
+const mongoose = require('mongoose')
+const Note = require('./modals/Note')
+
 const app = express()
+
+dns.setServers(["1.1.1.1"]);
 
 app.use(express.json())
 app.use(morgan(':method :url :status - :response-time ms'))
 app.use(express.static('dist'))
 
+
+const password = process.argv[2]
+console.log(process.argv[2])
+
+
+
 app.get('/', (request,response)=>{
     response.send('<h1>Hello World!</h1>')
 })
 app.get('/api/notes', (request,response)=>{
-    response.json(notes)
+    Note.find().then(note =>{
+          response.json(note)
+    })
 })
 
-app.get("/api/notes/:id",(request,response)=>{
-    const id = request.params.id
-    const note = notes.find(note => note.id === id)
-        if (note) {
+app.get('/api/notes/:id', (request, response) => {
+  console.log( "type",typeof request.params.id)
+  Note.findById(request.params.id).then(note => {
     response.json(note)
-  } else {
-    response.status(404).end()
-  }
+  })
 })
 
 app.delete('/api/notes/:id', (request, response) => {
@@ -44,62 +55,22 @@ app.post('/api/notes', (request, response) => {
   const body = request.body
 
   if (!body.content) {
-    return response.status(400).json({ 
-      error: 'content missing' 
-    })
+    return response.status(400).json({ error: 'content missing' })
   }
 
-  const note = {
+  const note = new Note({
     content: body.content,
     important: body.important || false,
-    id: generateId(),
-  }
+  })
 
-  notes = notes.concat(note)
-
-  response.json(note)
+  note.save().then(savedNote => {
+    response.json(savedNote)
+  })
 })
 
-let notes = [
-  {
-    id: "1",
-    content: "HTML is easy",
-    important: true
-  },
-  {
-    id: "2",
-    content: "Browser can execute only JavaScript",
-    important: false
-  },
-  {
-    id: "3",
-    content: "GET and POST are the most important methods of HTTP protocol",
-    important: true
-  }
-]
 
-let phoneEntries = [
-    { 
-      "id": "1",
-      "name": "Arto Hellas", 
-      "number": "040-123456"
-    },
-    { 
-      "id": "2",
-      "name": "Ada Lovelace", 
-      "number": "39-44-5323523"
-    },
-    { 
-      "id": "3",
-      "name": "Dan Abramov", 
-      "number": "12-43-234345"
-    },
-    { 
-      "id": "4",
-      "name": "Mary Poppendieck", 
-      "number": "39-23-6423122"
-    }
-]
+
+
 
 app.get('/api/persons',(request,response)=>{
     response.json(phoneEntries)
