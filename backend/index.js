@@ -5,19 +5,31 @@ const morgan = require('morgan')
 const dns = require("node:dns/promises");
 const mongoose = require('mongoose')
 const Note = require('./modals/Note')
+const Phone = require('./modals/Phone')
 
 const app = express()
 
 dns.setServers(["1.1.1.1"]);
 
+app.use(express.static('dist'))
 app.use(express.json())
 app.use(morgan(':method :url :status - :response-time ms'))
-app.use(express.static('dist'))
 
 
-const password = process.argv[2]
 console.log(process.argv[2])
 
+
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
+
+  if (error.name === 'CastError') {
+    return response.status(400).send({ error: 'malformatted id' })
+  } else if (error.name === 'ValidationError') {
+    return response.status(400).json({ error: error.message })
+  }
+
+  next(error)
+}
 
 
 app.get('/', (request,response)=>{
@@ -27,31 +39,39 @@ app.get('/api/notes', (request,response)=>{
     Note.find().then(note =>{
           response.json(note)
     })
+    
 })
 
-app.get('/api/notes/:id', (request, response) => {
-  console.log( "type",typeof request.params.id)
-  Note.findById(request.params.id).then(note => {
-    response.json(note)
-  })
+app.get('/api/notes/:id', (request, response, next) => {
+  Note.findById(request.params.id)
+    .then(note => {
+      if (note) {
+        response.json(note)
+      } else {
+        response.status(404).end()
+      }
+    })
+
+    .catch(error => next(error))
 })
 
-app.delete('/api/notes/:id', (request, response) => {
-  const id = request.params.id
-  notes = notes.filter(note => note.id !== id)
-
-  response.status(204).end()
+app.delete('/api/notes/:id', (request, response, next) => {
+  Note.findByIdAndDelete(request.params.id)
+    .then(result => {
+      response.status(204).end()
+    })
+    .catch(error => next(error))
 })
 
 // POST request to create a new note
-const generateId = () => {
-  const maxId = notes.length > 0
-    ? Math.max(...notes.map(n => Number(n.id)))
-    : 0
-  return String(maxId + 1)
-}
+// const generateId = () => {
+//   const maxId = notes.length > 0
+//     ? Math.max(...notes.map(n => Number(n.id)))
+//     : 0
+//   return String(maxId + 1)
+// }
 
-app.post('/api/notes', (request, response) => {
+app.post('/api/notes', (request, response, next) => {
   const body = request.body
 
   if (!body.content) {
@@ -65,24 +85,44 @@ app.post('/api/notes', (request, response) => {
 
   note.save().then(savedNote => {
     response.json(savedNote)
-  })
+  }).catch(error => next(error))
 })
 
+app.put('/api/notes/:id', (request, response, next) => {
+  const { content, important } = request.body
+
+  Note.findById(request.params.id)
+    .then(note => {
+      if (!note) {
+        return response.status(404).end()
+      }
+
+      note.content = content
+      note.important = important
+
+      return note.save().then((updatedNote) => {
+        response.json(updatedNote)
+      })
+    })
+    .catch(error => next(error))
+})
 
 
 
 
 app.get('/api/persons',(request,response)=>{
-    response.json(phoneEntries)
+    Phone.find().then(result => response.json(result))
 })
-app.get('/info',(request,response)=>{
+app.get('/info',async(request,response)=>{
+  const phoneEntries = await Phone.find()
+  console.log({phoneEntries})
     response.send("<p> Phoneboo has info of " + phoneEntries?.length + " persons" + "<p>" + new Date() + "<p>")
 })
 
-app.get("/api/persons/:id",(request, response)=>{
+app.get("/api/persons/:id",async(request, response)=>{
     const id = request.params.id
 
-    const person = phoneEntries.find((per)=> per.id === id)
+    const person = await Phone.findById(id)
 
     if(!person){
         response.status(404).end()
@@ -112,33 +152,56 @@ app.post("/api/persons",(request,response)=>{
 
     const content = {    "id": Math.floor(Math.random() * 2000),    "name": body.name,    "number": body.number}
 
+    let newPhoneBook = Phone.insertOne(content)
 
-    let newPhoneBook = phoneEntries.concat(content)
+    // const isUniqueName = Phone.map((person)=> person.name).includes(body.name)
+    // if(!body.name || !body.number){
+    //     response.status(404).json({
+    //         error: "name or number is missing"
+    //     })
+    // }else if(isUniqueName){
+    //     return response.status(404).json({
+    //         error: "name must be unique"
+    //     })
+    // }else{
+    //     response.json(newPhoneBook)
+    //   }
+      
+      response.json(newPhoneBook)
 
-    const isUniqueName = phoneEntries.map((person)=> person.name).includes(body.name)
-    if(!body.name || !body.number){
-        response.status(404).json({
-            error: "name or number is missing"
-        })
-    }else if(isUniqueName){
-        return response.status(404).json({
-            error: "name must be unique"
-        })
-    }else{
-        response.json(newPhoneBook)
-    }
-
-
-    console.log({isUniqueName})
+    // console.log({isUniqueName})
 
    
 })
+
+app.put('/api/persons/:id', async (request, response, next) => {
+  try {
+    const { name, number } = request.body
+
+    const updatedPerson = await Phone.findByIdAndUpdate(
+      request.params.id,
+      { name, number },
+      { new: true, runValidators: true, context: 'query' }
+    )
+
+    if (updatedPerson) {
+      response.json(updatedPerson)
+    } else {
+      response.status(404).end()
+    }
+  } catch (error) {
+    next(error)
+  }
+})
+
+
 
 const unknownEndpoint = (request, response) => {
   response.status(404).send({ error: 'unknown endpoint' })
 }
 
 app.use(unknownEndpoint)
+app.use(errorHandler)
 const PORT = process.env.PORT
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`)
