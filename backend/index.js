@@ -2,22 +2,21 @@ require('dotenv').config()
 
 const express = require('express')
 const morgan = require('morgan')
-const dns = require("node:dns/promises");
-const mongoose = require('mongoose')
+const dns = require('node:dns/promises')
 const Note = require('./modals/Note')
 const Phone = require('./modals/Phone')
+const cors = require('cors')
 
 const app = express()
 
-dns.setServers(["1.1.1.1"]);
+dns.setServers(['1.1.1.1'])
 
 app.use(express.static('dist'))
+app.use(cors())
 app.use(express.json())
 app.use(morgan(':method :url :status - :response-time ms'))
 
-
 console.log(process.argv[2])
-
 
 const errorHandler = (error, request, response, next) => {
   console.error(error.message)
@@ -31,20 +30,18 @@ const errorHandler = (error, request, response, next) => {
   next(error)
 }
 
-
-app.get('/', (request,response)=>{
-    response.send('<h1>Hello World!</h1>')
+app.get('/', (request, response) => {
+  response.send('<h1>Hello World!</h1>')
 })
-app.get('/api/notes', (request,response)=>{
-    Note.find().then(note =>{
-          response.json(note)
-    })
-    
+app.get('/api/notes', (request, response) => {
+  Note.find().then((note) => {
+    response.json(note)
+  })
 })
 
 app.get('/api/notes/:id', (request, response, next) => {
   Note.findById(request.params.id)
-    .then(note => {
+    .then((note) => {
       if (note) {
         response.json(note)
       } else {
@@ -52,15 +49,15 @@ app.get('/api/notes/:id', (request, response, next) => {
       }
     })
 
-    .catch(error => next(error))
+    .catch((error) => next(error))
 })
 
 app.delete('/api/notes/:id', (request, response, next) => {
   Note.findByIdAndDelete(request.params.id)
-    .then(result => {
+    .then(() => {
       response.status(204).end()
     })
-    .catch(error => next(error))
+    .catch((error) => next(error))
 })
 
 // POST request to create a new note
@@ -83,16 +80,19 @@ app.post('/api/notes', (request, response, next) => {
     important: body.important || false,
   })
 
-  note.save().then(savedNote => {
-    response.json(savedNote)
-  }).catch(error => next(error))
+  note
+    .save()
+    .then((savedNote) => {
+      response.json(savedNote)
+    })
+    .catch((error) => next(error))
 })
 
 app.put('/api/notes/:id', (request, response, next) => {
   const { content, important } = request.body
 
   Note.findById(request.params.id)
-    .then(note => {
+    .then((note) => {
       if (!note) {
         return response.status(404).end()
       }
@@ -104,74 +104,79 @@ app.put('/api/notes/:id', (request, response, next) => {
         response.json(updatedNote)
       })
     })
-    .catch(error => next(error))
+    .catch((error) => next(error))
 })
 
-
-
-
-app.get('/api/persons',(request,response)=>{
-    Phone.find().then(result => response.json(result))
+app.get('/api/persons', (request, response) => {
+  Phone.find().then((result) => response.json(result))
 })
-app.get('/info',async(request,response)=>{
+app.get('/info', async (request, response) => {
   const phoneEntries = await Phone.find()
-  console.log({phoneEntries})
-    response.send("<p> Phoneboo has info of " + phoneEntries?.length + " persons" + "<p>" + new Date() + "<p>")
+  console.log({ phoneEntries })
+  response.send(
+    '<p> Phoneboo has info of ' +
+      phoneEntries?.length +
+      ' persons' +
+      '<p>' +
+      new Date() +
+      '<p>',
+  )
 })
 
-app.get("/api/persons/:id",async(request, response)=>{
-    const id = request.params.id
+app.get('/api/persons/:id', async (request, response) => {
+  const id = request.params.id
 
-    const person = await Phone.findById(id)
+  const person = await Phone.findById(id)
 
-    if(!person){
-        response.status(404).end()
-    }
+  if (!person) {
+    response.status(404).end()
+  }
 
-    response.json(person)
+  response.json(person)
 })
 
-app.delete("/api/persons/:id",(request, response)=>{
-    const id = request.params.id
-    console.log({id})
-      const person =  phoneEntries.map((x)=>x.id).includes(id) ?   
-    phoneEntries.filter((per)=>        
-           per.id !== id            
-    ) : []
+// app.delete('/api/persons/:id', (request, response) => {
+//   const id = request.params.id
+//   console.log({ id })
+//   const person = phoneEntries.map((x) => x.id).includes(id)
+//     ? phoneEntries.filter((per) => per.id !== id)
+//     : []
 
-    console.log({person})
-    if(person.length > 0){
-        response.json(person)
-    }else{
-        response.status(404).end()
-    }
-})
+//   console.log({ person })
+//   if (person.length > 0) {
+//     response.json(person)
+//   } else {
+//     response.status(404).end()
+//   }
+// })
 
-app.post("/api/persons",(request,response)=>{
-    const body = request.body
+app.post('/api/persons', (request, response) => {
+  const body = request.body
 
-    const content = {    "id": Math.floor(Math.random() * 2000),    "name": body.name,    "number": body.number}
+  const content = {
+    id: Math.floor(Math.random() * 2000),
+    name: body.name,
+    number: body.number,
+  }
 
-    let newPhoneBook = Phone.insertOne(content)
+  let newPhoneBook = Phone.insertOne(content)
 
-    // const isUniqueName = Phone.map((person)=> person.name).includes(body.name)
-    // if(!body.name || !body.number){
-    //     response.status(404).json({
-    //         error: "name or number is missing"
-    //     })
-    // }else if(isUniqueName){
-    //     return response.status(404).json({
-    //         error: "name must be unique"
-    //     })
-    // }else{
-    //     response.json(newPhoneBook)
-    //   }
-      
-      response.json(newPhoneBook)
+  // const isUniqueName = Phone.map((person)=> person.name).includes(body.name)
+  // if(!body.name || !body.number){
+  //     response.status(404).json({
+  //         error: "name or number is missing"
+  //     })
+  // }else if(isUniqueName){
+  //     return response.status(404).json({
+  //         error: "name must be unique"
+  //     })
+  // }else{
+  //     response.json(newPhoneBook)
+  //   }
 
-    // console.log({isUniqueName})
+  response.json(newPhoneBook)
 
-   
+  // console.log({isUniqueName})
 })
 
 app.put('/api/persons/:id', async (request, response, next) => {
@@ -181,7 +186,7 @@ app.put('/api/persons/:id', async (request, response, next) => {
     const updatedPerson = await Phone.findByIdAndUpdate(
       request.params.id,
       { name, number },
-      { new: true, runValidators: true, context: 'query' }
+      { new: true, runValidators: true, context: 'query' },
     )
 
     if (updatedPerson) {
@@ -193,8 +198,6 @@ app.put('/api/persons/:id', async (request, response, next) => {
     next(error)
   }
 })
-
-
 
 const unknownEndpoint = (request, response) => {
   response.status(404).send({ error: 'unknown endpoint' })

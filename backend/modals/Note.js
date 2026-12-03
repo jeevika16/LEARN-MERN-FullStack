@@ -1,6 +1,6 @@
 const mongoose = require('mongoose')
-const dns = require("node:dns/promises");
-dns.setServers(["1.1.1.1"]);
+const dns = require('node:dns/promises')
+dns.setServers(['1.1.1.1'])
 mongoose.set('strictQuery', false)
 
 
@@ -9,7 +9,7 @@ const url = process.env.MONGODB_URI
 console.log('connecting to', url)
 mongoose.connect(url, { family: 4 })
 
-  .then(result => {
+  .then(() => {
     console.log('connected to MongoDB')
   })
   .catch(error => {
@@ -17,7 +17,7 @@ mongoose.connect(url, { family: 4 })
   })
 
 const noteSchema = new mongoose.Schema({
-   content: {
+  content: {
     type: String,
     minLength: 5,
     required: true
@@ -35,4 +35,4 @@ noteSchema.set('toJSON', {
 })
 
 
-module.exports = mongoose.model('Note', noteSchema) 
+module.exports = mongoose.model('Note', noteSchema)
