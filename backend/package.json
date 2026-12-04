@@ -7,8 +7,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
     "lint": "eslint",
+     "test": "node --test",
     "build:ui": "rmdir /s /q dist && cd ../frontend && npm run build && xcopy /e /i /y dist ..\\backend\\dist",
     "deploy:full": "npm run build:ui && git add . && git commit -m uibuild && git push"
   },
