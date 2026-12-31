@@ -1,3 +1,6 @@
+const dns = require('node:dns')
+dns.setServers(['1.1.1.1', '8.8.8.8'])
+
 const express = require('express')
 const mongoose = require('mongoose')
 const config = require('./utils/config')
@@ -5,6 +8,8 @@ const logger = require('./utils/logger')
 const middleware = require('./utils/middleware')
 const notesRouter = require('./controllers/notes')
 const blogsRouter = require('./controllers/blogs')
+const loginRouter = require('./controllers/login')
+const usersRouter = require('./controllers/users')
 
 const app = express()
 
@@ -25,6 +30,12 @@ app.use(middleware.requestLogger)
 
 app.use('/api/notes', notesRouter)
 app.use('/api/blogs', blogsRouter)
+app.use('/api/users', usersRouter)
+app.use('/api/login', loginRouter)
+
+app.get('/health', (req, res) => {
+  res.send('ok')
+})
 
 app.use(middleware.unknownEndpoint)
 app.use(middleware.errorHandler)
