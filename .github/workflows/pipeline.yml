@@ -34,7 +34,7 @@ jobs:
       # - name: E2E tests
       #   run: npm run test:e2e --prefix frontend
       - name: Build File
-        run: cd backend && npm run build:ui
+        run: cd .. && cd backend && npm run build:ui
 
   deploy:
     needs: [build_and_test]
