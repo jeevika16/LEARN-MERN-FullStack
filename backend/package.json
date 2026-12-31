@@ -9,7 +9,7 @@
     "dev": "cross-env NODE_ENV=development node --watch index.js",
     "test": "cross-env  NODE_ENV=development node --test",
     "lint": "eslint",
-    "build:ui": "rmdir /s /q dist && cd ../frontend && npm run build && xcopy /e /i /y dist ..\\backend\\dist",
+    "build:ui": "node build-ui.js",
     "deploy:full": "npm run build:ui && git add . && git commit -m uibuild && git push"
   },
   "dependencies": {
